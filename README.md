@@ -1,9 +1,13 @@
-# akashic-agent 阅读笔记
+# akashic-agent 源码阅读笔记
 
 > 基于 [kachofugetsu09/akashic-agent](https://github.com/kachofugetsu09/akashic-agent) `main` 分支整理。
 > 参考快照：`6310c87e80148167dfff2eda7e48f598cb23e177`，提交时间 `2026-06-04 23:02:23 +08:00`。
 
-这个仓库不是 akashic-agent 的源码镜像，而是一组类似 `nanobot` 阅读笔记的中文架构拆解：先看系统全景，再按核心骨架、被动回复、上下文与记忆、工具插件、主动推送与 Drift、运行配置分章阅读。
+这个仓库不是源码镜像，而是一组类似 `agent-share/nanobot` 风格的中文源码解读。目标是回答三个问题：
+
+1. 这个 agent 的消息到底怎么从 channel 走到 LLM，再走回用户？
+2. 插件、Phase、slot、EventBus、工具 hook 是怎么共同组成扩展系统的？
+3. 主动推送和 Drift 为什么不是简单定时任务？
 
 ## 阅读顺序
 
@@ -16,35 +20,43 @@
 7. [6_配置启动与阅读路线_25-28.md](./6_配置启动与阅读路线_25-28.md)
 8. [SOURCES.md](./SOURCES.md)
 
-## 一句话理解
+## 一句话架构
 
-akashic-agent 是一个以“被动对话 + 主动触达 + 空闲后台任务”为核心的个人 AI 伙伴运行时。它的主线不是单一 agent loop，而是一套可插拔生命周期：Channel 负责接入，MessageBus 负责解耦，AgentLoop/CoreRunner/AgentCore 负责被动消息，Phase 管线给插件留钩子，MemoryRuntime 提供 Markdown 与语义检索，ProactiveLoop 负责主动判断何时打扰用户。
+akashic-agent 是一个带主动触达能力的个人 agent runtime。被动消息走 `Channel -> MessageBus -> AgentLoop -> CoreRunner -> AgentCore -> PassiveTurnPipeline -> Reasoner -> OutboundPort`；主动消息走 `ProactiveLoop -> Sensor/DataGateway -> Energy/AnyAction/Judge -> TurnOrchestrator -> MessagePushTool`；空闲后台任务走 Drift skill。
 
-## 速查图
+## 代码主轴
 
 ```text
-外部消息
-  -> Channel
-  -> MessageBus
-  -> AgentLoop
-  -> CoreRunner
-  -> AgentCore / PassiveTurnPipeline
-  -> Reasoner + ToolRegistry + MemoryRuntime
-  -> OutboundPort
-  -> MessageBus
-  -> Channel
+启动层
+  main.py
+  bootstrap/app.py
+  bootstrap/tools.py
 
-主动触达
-  -> ProactiveLoop
-  -> Sensor / Energy / AnyAction / Judge
-  -> TurnOrchestrator
-  -> MessagePushTool
+消息与生命周期
+  bus/queue.py
+  bus/events.py
+  bus/event_bus.py
+  agent/looping/core.py
+  agent/core/runner.py
+  agent/core/passive_turn.py
+  agent/lifecycle/*
 
-空闲任务
-  -> Drift skill
-  -> Drift tools
-  -> finish_drift / optional message_push
+上下文与记忆
+  agent/context.py
+  agent/core/prompt_block.py
+  core/memory/*
+  memory2/*
+  plugins/default_memory/*
+
+扩展系统
+  agent/tools/*
+  agent/tool_hooks/*
+  agent/plugins/*
+  agent/mcp/*
+
+主动与后台
+  proactive_v2/*
+  agent/core/proactive_turn.py
+  agent/core/drift_turn.py
 ```
-
-
 
