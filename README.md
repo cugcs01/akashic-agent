@@ -46,7 +46,5 @@ akashic-agent 是一个以“被动对话 + 主动触达 + 空闲后台任务”
   -> finish_drift / optional message_push
 ```
 
-## 和本地 MyAgent 的关系
 
-本地 `MyAgent` 已经在非记忆 runtime 上吸收了 akashic-agent 的方向：channel、dispatcher/runtime、phase、events、tools、plugins、MCP 和 dashboard。记忆系统则走 GBrain 风格的 page/source/chunk/search/graph substrate，不等同于 akashic-agent 的 `memory2`。
 
